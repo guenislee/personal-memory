@@ -1,12 +1,12 @@
-# Personal Memory 共享记忆系统接入与架构说明（供另一台电脑的 Antigravity 阅读）
+# Personal Memory 共享记忆系统接入与架构说明（供 ai agent 阅读）
 
-本文档用于向另一台电脑上的 Antigravity 介绍用户目前正在使用的自建跨端长期记忆系统 `personal-memory`，包含系统架构、数据分层、MCP 工具规范、自动化流水线以及在新设备上接入或协同的配置方式。
+本文档用于向 ai agent 介绍自建跨端长期记忆系统 `personal-memory`，包含系统架构、数据分层、MCP 工具规范、自动化流水线以及在新设备上接入或协同的配置方式。
 
 ---
 
 ## 1. 系统定位与核心架构
 
-`personal-memory` 是一套透明、本地优先、无黑箱的个人长期记忆服务（2026-11-24 上线，已替代原 ReMe），用于跨 Antigravity、Codex 和 DSH 三个客户端统一维护长期记忆。
+`personal-memory` 是一套透明、本地优先、无黑箱的个人长期记忆服，用于跨 Antigravity、Codex 和 DSH 三个客户端统一维护长期记忆。
 
 - **技术栈**：Node.js v24 + TypeScript，基于 Node 24 原生 `node:sqlite` 与原生 Zstd 解压，通过 `@modelcontextprotocol/sdk` 提供 Streamable HTTP MCP 接口。
 - **主机项目路径**：`~/personal-memory`（或你克隆仓库的本地路径）
@@ -68,7 +68,7 @@
 
 ---
 
-## 5. 另一台电脑的 Antigravity 接入指南
+## 5. Antigravity 接入指南
 
 ### 步骤一：配置 MCP 连接（`~/.gemini/config/mcp_config.json`）
 

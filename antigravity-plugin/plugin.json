@@ -1,0 +1,11 @@
+{
+  "name": "personal-memory",
+  "displayName": "Personal Memory",
+  "description": "Local-first Markdown + SQLite personal memory MCP integration with 3-tier progressive disclosure.",
+  "version": "0.1.0",
+  "suggestedPrompts": [
+    "Check my memory index and summarize what long-term topics are stored",
+    "Search personal memory for conventions related to this project",
+    "Save this workflow decision into long-term personal memory"
+  ]
+}

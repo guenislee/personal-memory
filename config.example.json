@@ -1,0 +1,40 @@
+{
+  "collector": {
+    "idleMinutes": 15,
+    "pollIntervalMinutes": 10,
+    "maxTranscriptChars": 48000,
+    "maxTurnChars": 5000,
+    "skipMarkers": ["#skip", "#drop", "#不记录", "#临时", "#作废"],
+    "excludePathSubstrings": ["scratch-secret", "private-temp"],
+    "sources": {
+      "antigravity": {
+        "enabled": true,
+        "dir": "/Users/YOUR_USERNAME/.gemini/antigravity/brain"
+      },
+      "codex": {
+        "enabled": true,
+        "dir": "/Users/YOUR_USERNAME/.codex/sessions"
+      },
+      "dsh": {
+        "enabled": false,
+        "dir": "/Users/YOUR_USERNAME/.dsh/sessions"
+      }
+    }
+  },
+  "consolidator": {
+    "autoGitCommit": true,
+    "notifyOnChange": true,
+    "livingOverviewPaths": [
+      "digest/personal/user-profile-overview.md",
+      "digest/personal/active-projects-directory.md"
+    ],
+    "overviewReviewDays": 7
+  },
+  "search": {
+    "defaultLimit": 5,
+    "maxSnippetChars": 600,
+    "digestBoost": 1.6,
+    "vectorWeight": 0.6,
+    "ftsWeight": 0.4
+  }
+}

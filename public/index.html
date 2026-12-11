@@ -1,0 +1,1423 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Personal Memory</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #1c222b;
+      --border: #2a313c;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --danger: #f85149;
+      --ok: #3fb950;
+      --radius: 8px;
+      --mono: "Cascadia Code", Consolas, "Courier New", monospace;
+      --sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.65;
+      color-scheme: dark;
+    }
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #30363d transparent;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(139, 148, 158, 0.28);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(139, 148, 158, 0.55);
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .brand {
+      padding: 14px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    .brand-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .search-box {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .search-row {
+      display: flex;
+      gap: 6px;
+    }
+    input[type="text"], input[type="password"], select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    .search-row input { flex: 1; min-width: 0; }
+    .sidebar-sort-bar {
+      padding: 6px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .sort-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      color: var(--muted);
+    }
+    .sort-toggle:hover { color: var(--text); }
+    .sort-toggle input[type="checkbox"] {
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover { border-color: #4b5563; background: #242c37; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { filter: brightness(1.08); }
+    button.danger { color: var(--danger); }
+    button.danger:hover { border-color: var(--danger); background: rgba(248, 81, 73, 0.12); }
+    .tree {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 8px 16px;
+    }
+    .group {
+      margin-bottom: 10px;
+    }
+    .group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .group-header:hover { color: var(--text); }
+    .item {
+      padding: 4px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-bottom: 1px;
+      border: 1px solid transparent;
+    }
+    .item:hover { background: var(--panel-2); }
+    .item.active { background: var(--accent-soft); border-color: rgba(59, 130, 246, 0.35); }
+    .item-title {
+      font-size: 13px;
+      line-height: 1.45;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .item-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .subgroup {
+      margin-left: 10px;
+      margin-bottom: 4px;
+    }
+    .subgroup-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 8px;
+      color: var(--muted);
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+      border-radius: 5px;
+    }
+    .subgroup-header:hover { color: var(--text); background: var(--panel-2); }
+    .subgroup .item {
+      margin-left: 8px;
+    }
+    .sidebar-footer {
+      padding: 9px 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+    }
+    .topbar {
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--bg);
+    }
+    .topbar-left {
+      min-width: 0;
+    }
+    .note-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .note-meta {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 3px;
+    }
+    .tag {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 11.5px;
+      color: #c9d1d9;
+    }
+    .tag.project-tag {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: #79c0ff;
+    }
+    .meta-time {
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .content-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 36px 48px;
+    }
+    .markdown {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    .markdown h1, .markdown h2, .markdown h3 {
+      margin-top: 1.4em;
+      margin-bottom: 0.5em;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+    .markdown h1 { font-size: 22px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .markdown h2 { font-size: 17px; }
+    .markdown h3 { font-size: 15px; }
+    .markdown p { margin: 0.7em 0; }
+    .markdown ul, .markdown ol { padding-left: 22px; margin: 0.6em 0; }
+    .markdown li { margin: 0.25em 0; }
+    .markdown code {
+      font-family: var(--mono);
+      background: var(--panel-2);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .markdown pre {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      overflow-x: auto;
+    }
+    .markdown pre code { background: none; padding: 0; }
+    .markdown blockquote {
+      margin: 0.8em 0;
+      padding: 4px 14px;
+      border-left: 3px solid var(--accent);
+      color: var(--muted);
+    }
+    .markdown a { color: #58a6ff; text-decoration: none; }
+    .markdown a:hover { text-decoration: underline; }
+    .wikilink {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: #79c0ff;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 5px;
+      padding: 0 6px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .wikilink:hover { background: rgba(59, 130, 246, 0.28); }
+    .desc-banner {
+      max-width: 820px;
+      margin: 0 auto 18px;
+      padding: 10px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: #c9d1d9;
+      font-size: 13.5px;
+    }
+    .editor-wrap {
+      max-width: 900px;
+      margin: 0 auto;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    textarea.editor {
+      width: 100%;
+      flex: 1;
+      min-height: 68vh;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      line-height: 1.6;
+      resize: none;
+      outline: none;
+    }
+    .search-hit {
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .search-hit:hover { border-color: var(--accent); }
+    .hit-score { color: var(--ok); font-size: 11px; float: right; }
+    .hit-snippet {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 99;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 420px;
+      max-width: 92vw;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .modal h2 { margin: 0 0 8px; font-size: 16px; }
+    .modal p { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+    .modal input { width: 100%; margin-bottom: 12px; }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .changelog-list {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .changelog-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .changelog-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+    }
+    .changelog-title {
+      font-weight: 600;
+      font-size: 14.5px;
+      color: var(--text);
+    }
+    .changelog-time {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .changelog-summary {
+      margin-top: 8px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .changelog-files {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .changelog-items {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .changelog-item + .changelog-item {
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .changelog-item-head {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+    .changelog-item-path {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    .changelog-item-text {
+      margin-top: 4px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .changelog-file {
+      display: inline-block;
+      max-width: 100%;
+      background: var(--accent-soft);
+      color: #79c0ff;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      cursor: pointer;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      text-align: left;
+    }
+    .changelog-file:hover {
+      background: rgba(59, 130, 246, 0.28);
+    }
+    .changelog-file.missing {
+      background: var(--panel-2);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+    .changelog-file.missing:hover {
+      background: #242c37;
+      color: var(--text);
+    }
+    .changelog-more {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .changelog-raw {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      overflow-x: hidden;
+    }
+    @media (max-width: 800px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { height: 42vh; border-right: none; border-bottom: 1px solid var(--border); }
+      .content-wrap { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1>Personal Memory</h1>
+        <div class="brand-actions">
+          <button id="btnLog" title="查看自动整理变更日志">日志</button>
+          <button id="btnRefresh" title="刷新目录">刷新</button>
+        </div>
+      </div>
+      <div class="search-box">
+        <div class="search-row">
+          <input id="searchInput" type="text" placeholder="混合检索记忆（按 / 或 Ctrl+K 聚焦）…" />
+          <button id="btnSearch" class="primary">搜</button>
+        </div>
+        <div class="search-row">
+          <select id="searchScope" style="flex:1">
+            <option value="digest">优先摘要（digest）</option>
+            <option value="all">全库（digest + daily）</option>
+            <option value="daily">仅日志（daily）</option>
+          </select>
+          <button id="btnClearSearch">清空</button>
+        </div>
+      </div>
+      <div class="sidebar-sort-bar">
+        <span id="digestSortHint">摘要：标题排序</span>
+        <label class="sort-toggle" title="开启后摘要分组按最近更新时间降序排列，关闭时恢复中文标题稳定排序">
+          <input id="chkDigestSortRecent" type="checkbox" />
+          <span>按最近更新</span>
+        </label>
+      </div>
+      <div id="tree" class="tree"></div>
+      <div class="sidebar-footer">
+        <span id="statusText">加载中…</span>
+        <button id="btnToken" style="padding:2px 7px;font-size:11px">密钥</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <h2 id="noteTitle" class="note-title">选择左侧笔记开始阅读</h2>
+          <div id="noteMeta" class="note-meta"></div>
+        </div>
+        <div class="topbar-actions">
+          <button id="btnToggleRawLog" style="display:none">原始日志</button>
+          <button id="btnToggleEdit" style="display:none">编辑</button>
+          <button id="btnSave" class="primary" style="display:none">保存 (Ctrl+S)</button>
+          <button id="btnDelete" class="danger" style="display:none">删除</button>
+        </div>
+      </div>
+      <div id="contentWrap" class="content-wrap">
+        <div class="markdown" style="color:var(--muted)">
+          左侧按 <code>digest</code>（personal / projects / reference）、<code>daily</code> 与 <code>archive</code>（已停用归档）浏览记忆，或直接使用顶部混合检索。正文中的 <code>[[双向链接]]</code> 可直接点击跳转。
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="authModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>输入访问令牌</h2>
+      <p>当前服务启用了 <code>MEMORY_AUTH_TOKEN</code> 鉴权，令牌仅保存在本机浏览器 <code>localStorage</code> 中。</p>
+      <input id="tokenInput" type="password" placeholder="粘贴 MEMORY_AUTH_TOKEN…" />
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button id="btnSaveToken" class="primary">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const TOKEN_KEY = "personal_memory_auth_token";
+    const DIGEST_SORT_KEY = "personal_memory_digest_sort_recent";
+    const CHANGELOG_PAGE_SIZE = 20;
+    let allNotes = [];
+    let currentNote = null;
+    let editMode = false;
+    let searchHits = null;
+    let changelogRaw = "";
+    let changelogEntries = [];
+    let changelogRawMode = false;
+    let changelogVisibleCount = CHANGELOG_PAGE_SIZE;
+    let digestSortRecent = localStorage.getItem(DIGEST_SORT_KEY) === "1";
+    const collapsed = new Set(["personal", "projects", "reference", "daily", "archive"]);
+    const expandedDates = new Set();
+    const expandedProjects = new Set();
+
+    const $ = (id) => document.getElementById(id);
+
+    function getSortTimeMs(n) {
+      if (typeof n.updatedAtMs === "number" && Number.isFinite(n.updatedAtMs)) {
+        return n.updatedAtMs;
+      }
+      if (typeof n.mtimeMs === "number" && Number.isFinite(n.mtimeMs)) {
+        return n.mtimeMs;
+      }
+      return 0;
+    }
+
+    function compareByNameAsc(a, b) {
+      return (a.name || "").localeCompare(b.name || "", "zh-CN") || (a.path || "").localeCompare(b.path || "");
+    }
+
+    function compareByUpdatedDesc(a, b) {
+      const diff = getSortTimeMs(b) - getSortTimeMs(a);
+      if (diff !== 0) return diff;
+      return compareByNameAsc(a, b);
+    }
+
+    function formatDisplayTime(updatedAtMs, updatedAtStr) {
+      let ms = typeof updatedAtMs === "number" && Number.isFinite(updatedAtMs) ? updatedAtMs : NaN;
+      if (!Number.isFinite(ms) && typeof updatedAtStr === "string" && updatedAtStr) {
+        ms = Date.parse(updatedAtStr);
+      }
+      if (!Number.isFinite(ms) || ms <= 0) return "";
+      const d = new Date(ms);
+      const pad = (v) => String(v).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function buildItemTooltip(n) {
+      const parts = [n.name];
+      if (n.project) parts.push(`项目：${n.project}`);
+      const t = formatDisplayTime(getSortTimeMs(n), n.updatedAt);
+      if (t) parts.push(`更新：${t}`);
+      if (n.description) parts.push(n.description);
+      return parts.join("\n");
+    }
+
+    function syncDigestSortControl() {
+      const chk = $("chkDigestSortRecent");
+      const hint = $("digestSortHint");
+      if (chk) chk.checked = digestSortRecent;
+      if (hint) hint.textContent = digestSortRecent ? "摘要：最近更新" : "摘要：标题排序";
+    }
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function getHeaders(extra = {}) {
+      const token = localStorage.getItem(TOKEN_KEY) || "";
+      return token ? { ...extra, Authorization: "Bearer " + token } : extra;
+    }
+
+    async function apiFetch(url, opts = {}) {
+      const res = await fetch(url, {
+        ...opts,
+        headers: getHeaders(opts.headers || {}),
+      });
+      if (res.status === 401) {
+        $("authModal").classList.add("open");
+        throw new Error("Unauthorized");
+      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+      return data;
+    }
+
+    function escapeHtml(s) {
+      return s
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderInline(text) {
+      let s = escapeHtml(text);
+      // Code spans first
+      s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+      // Wikilinks [[path|label]] or [[path]]
+      s = s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, label) => {
+        const cleanTarget = target.trim();
+        const display = (label ? label.trim() : cleanTarget.split("/").pop().replace(/\.md$/, ""));
+        return `<span class="wikilink" data-path="${cleanTarget}">${display}</span>`;
+      });
+      // Markdown links
+      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+      // Bold & italic
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      return s;
+    }
+
+    function renderMarkdown(md) {
+      const lines = md.replace(/\r\n/g, "\n").split("\n");
+      const out = [];
+      let inCode = false;
+      let codeBuf = [];
+      let inUl = false;
+      let inOl = false;
+
+      const closeLists = () => {
+        if (inUl) { out.push("</ul>"); inUl = false; }
+        if (inOl) { out.push("</ol>"); inOl = false; }
+      };
+
+      for (const line of lines) {
+        if (line.trim().startsWith("```")) {
+          closeLists();
+          if (!inCode) {
+            inCode = true;
+            codeBuf = [];
+          } else {
+            out.push(`<pre><code>${escapeHtml(codeBuf.join("\n"))}</code></pre>`);
+            inCode = false;
+          }
+          continue;
+        }
+        if (inCode) {
+          codeBuf.push(line);
+          continue;
+        }
+        if (!line.trim()) {
+          closeLists();
+          continue;
+        }
+        const hMatch = line.match(/^(#{1,3})\s+(.*)$/);
+        if (hMatch) {
+          closeLists();
+          const lvl = hMatch[1].length;
+          out.push(`<h${lvl}>${renderInline(hMatch[2])}</h${lvl}>`);
+          continue;
+        }
+        if (line.trim().startsWith("> ")) {
+          closeLists();
+          out.push(`<blockquote>${renderInline(line.trim().slice(2))}</blockquote>`);
+          continue;
+        }
+        const ulMatch = line.match(/^\s*[-*]\s+(.*)$/);
+        if (ulMatch) {
+          if (inOl) { out.push("</ol>"); inOl = false; }
+          if (!inUl) { out.push("<ul>"); inUl = true; }
+          out.push(`<li>${renderInline(ulMatch[1])}</li>`);
+          continue;
+        }
+        const olMatch = line.match(/^\s*\d+\.\s+(.*)$/);
+        if (olMatch) {
+          if (inUl) { out.push("</ul>"); inUl = false; }
+          if (!inOl) { out.push("<ol>"); inOl = true; }
+          out.push(`<li>${renderInline(olMatch[1])}</li>`);
+          continue;
+        }
+        closeLists();
+        out.push(`<p>${renderInline(line)}</p>`);
+      }
+      closeLists();
+      return out.join("\n");
+    }
+
+    function renderSidebar() {
+      const tree = $("tree");
+      tree.innerHTML = "";
+
+      if (searchHits !== null) {
+        if (searchHits.length === 0) {
+          tree.innerHTML = '<div style="padding:14px;color:var(--muted);font-size:13px">没有匹配的记忆。</div>';
+          return;
+        }
+        for (const h of searchHits) {
+          const el = document.createElement("div");
+          el.className = "search-hit";
+          el.innerHTML = `
+            <span class="hit-score">${h.layer} · ${h.score}</span>
+            <div class="item-title">${escapeHtml(h.name)}</div>
+            <div class="item-sub">${escapeHtml(h.path)}</div>
+            <div class="hit-snippet">${escapeHtml(h.snippet)}</div>
+          `;
+          el.onclick = () => openNote(h.path);
+          tree.appendChild(el);
+        }
+        return;
+      }
+
+      const groups = [
+        { key: "personal", label: "摘要 · 个人与偏好 (personal)", items: [] },
+        { key: "projects", label: "摘要 · 项目与领域 (projects)", items: [] },
+        { key: "reference", label: "摘要 · 外部参考 (reference)", items: [] },
+        { key: "daily", label: "日常记录 (daily)", items: [] },
+        { key: "archive", label: "归档 · 已停用 (archive)", items: [] },
+      ];
+      for (const n of allNotes) {
+        if (n.layer === "digest" && n.category === "personal") groups[0].items.push(n);
+        else if (n.layer === "digest" && n.category === "projects") groups[1].items.push(n);
+        else if (n.layer === "digest" && n.category === "reference") groups[2].items.push(n);
+        else if (n.layer === "digest" && n.category === "archive") groups[4].items.push(n);
+        else groups[3].items.push(n);
+      }
+
+      for (const g of groups) {
+        const gEl = document.createElement("div");
+        gEl.className = "group";
+        const isClosed = collapsed.has(g.key);
+        const header = document.createElement("div");
+        header.className = "group-header";
+        header.innerHTML = `<span>${isClosed ? "▸" : "▾"} ${g.label}</span><span>${g.items.length}</span>`;
+        header.onclick = () => {
+          if (collapsed.has(g.key)) collapsed.delete(g.key);
+          else collapsed.add(g.key);
+          renderSidebar();
+        };
+        gEl.appendChild(header);
+
+        if (!isClosed) {
+          if (g.key === "daily") {
+            const byDate = new Map();
+            for (const n of g.items) {
+              const d = n.category || "未分组";
+              if (!byDate.has(d)) byDate.set(d, []);
+              byDate.get(d).push(n);
+            }
+            const dates = [...byDate.keys()].sort((a, b) => b.localeCompare(a));
+            for (const date of dates) {
+              const list = byDate.get(date);
+              const subEl = document.createElement("div");
+              subEl.className = "subgroup";
+              const isDateOpen = expandedDates.has(date);
+              const subHdr = document.createElement("div");
+              subHdr.className = "subgroup-header";
+              subHdr.innerHTML = `<span>${isDateOpen ? "▾" : "▸"} ${escapeHtml(date)}</span><span>${list.length}</span>`;
+              subHdr.onclick = () => {
+                if (expandedDates.has(date)) expandedDates.delete(date);
+                else expandedDates.add(date);
+                renderSidebar();
+              };
+              subEl.appendChild(subHdr);
+              if (isDateOpen) {
+                const sortedList = [...list].sort(compareByUpdatedDesc);
+                for (const n of sortedList) {
+                  const item = document.createElement("div");
+                  item.className = "item" + (currentNote && currentNote.relPath === n.path ? " active" : "");
+                  item.title = buildItemTooltip(n);
+                  item.innerHTML = `<div class="item-title">${escapeHtml(n.name)}</div>`;
+                  item.onclick = () => openNote(n.path);
+                  subEl.appendChild(item);
+                }
+              }
+              gEl.appendChild(subEl);
+            }
+          } else if (g.key === "projects") {
+            const byProject = new Map();
+            const standalone = [];
+            for (const n of g.items) {
+              const proj = (n.project || "").trim();
+              if (!proj) {
+                standalone.push(n);
+                continue;
+              }
+              if (!byProject.has(proj)) byProject.set(proj, []);
+              byProject.get(proj).push(n);
+            }
+
+            const projectGroups = [];
+            for (const [proj, list] of byProject.entries()) {
+              if (list.length >= 2) {
+                const maxTime = list.reduce((acc, item) => Math.max(acc, getSortTimeMs(item)), 0);
+                projectGroups.push({ proj, list, maxTime });
+              } else {
+                standalone.push(...list);
+              }
+            }
+
+            projectGroups.sort((a, b) => {
+              if (digestSortRecent) {
+                const diff = b.maxTime - a.maxTime;
+                if (diff !== 0) return diff;
+              }
+              return a.proj.localeCompare(b.proj, "zh-CN");
+            });
+
+            const itemComparator = digestSortRecent ? compareByUpdatedDesc : compareByNameAsc;
+            for (const pg of projectGroups) {
+              const subEl = document.createElement("div");
+              subEl.className = "subgroup";
+              const isProjOpen = expandedProjects.has(pg.proj);
+              const subHdr = document.createElement("div");
+              subHdr.className = "subgroup-header";
+              subHdr.innerHTML = `<span>${isProjOpen ? "▾" : "▸"} ${escapeHtml(pg.proj)}</span><span>${pg.list.length}</span>`;
+              subHdr.onclick = () => {
+                if (expandedProjects.has(pg.proj)) expandedProjects.delete(pg.proj);
+                else expandedProjects.add(pg.proj);
+                renderSidebar();
+              };
+              subEl.appendChild(subHdr);
+              if (isProjOpen) {
+                const sortedList = [...pg.list].sort(itemComparator);
+                for (const n of sortedList) {
+                  const item = document.createElement("div");
+                  item.className = "item" + (currentNote && currentNote.relPath === n.path ? " active" : "");
+                  item.title = buildItemTooltip(n);
+                  item.innerHTML = `<div class="item-title">${escapeHtml(n.name)}</div>`;
+                  item.onclick = () => openNote(n.path);
+                  subEl.appendChild(item);
+                }
+              }
+              gEl.appendChild(subEl);
+            }
+
+            const sortedStandalone = [...standalone].sort(itemComparator);
+            for (const n of sortedStandalone) {
+              const item = document.createElement("div");
+              item.className = "item" + (currentNote && currentNote.relPath === n.path ? " active" : "");
+              item.title = buildItemTooltip(n);
+              item.innerHTML = `<div class="item-title">${escapeHtml(n.name)}</div>`;
+              item.onclick = () => openNote(n.path);
+              gEl.appendChild(item);
+            }
+          } else {
+            const sortedItems = [...g.items].sort(
+              digestSortRecent ? compareByUpdatedDesc : compareByNameAsc
+            );
+            for (const n of sortedItems) {
+              const item = document.createElement("div");
+              item.className = "item" + (currentNote && currentNote.relPath === n.path ? " active" : "");
+              item.title = buildItemTooltip(n);
+              item.innerHTML = `<div class="item-title">${escapeHtml(n.name)}</div>`;
+              item.onclick = () => openNote(n.path);
+              gEl.appendChild(item);
+            }
+          }
+        }
+        tree.appendChild(gEl);
+      }
+    }
+
+    function renderNoteView() {
+      if (!currentNote) return;
+      $("noteTitle").textContent = currentNote.name;
+      const meta = $("noteMeta");
+      const displayTime = formatDisplayTime(
+        currentNote.updatedAtMs ?? currentNote.mtimeMs,
+        currentNote.updatedAt
+      );
+      const timeHtml = displayTime
+        ? `<span class="meta-time" title="${escapeHtml(currentNote.updatedAt || displayTime)}">更新 ${escapeHtml(displayTime)}</span>`
+        : "";
+      const projectHtml = currentNote.project
+        ? `<span class="tag project-tag" title="项目归属">${escapeHtml(currentNote.project)}</span>`
+        : "";
+      meta.innerHTML = `<span><code>${escapeHtml(currentNote.relPath)}</code></span>` +
+        timeHtml +
+        projectHtml +
+        (currentNote.tags || []).map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("");
+
+      $("btnToggleRawLog").style.display = "none";
+      $("btnToggleEdit").style.display = "inline-block";
+      $("btnToggleEdit").textContent = editMode ? "预览" : "编辑";
+      $("btnSave").style.display = editMode ? "inline-block" : "none";
+      $("btnDelete").style.display = "inline-block";
+
+      const wrap = $("contentWrap");
+      if (editMode) {
+        wrap.innerHTML = `<div class="editor-wrap"><textarea id="editorArea" class="editor"></textarea></div>`;
+        $("editorArea").value = currentNote.raw;
+      } else {
+        const desc = currentNote.description
+          ? `<div class="desc-banner">${escapeHtml(currentNote.description)}</div>`
+          : "";
+        wrap.innerHTML = `${desc}<article class="markdown">${renderMarkdown(currentNote.body)}</article>`;
+        wrap.querySelectorAll(".wikilink").forEach((el) => {
+          el.addEventListener("click", () => openNote(el.getAttribute("data-path")));
+        });
+      }
+    }
+
+    async function openNote(relPath) {
+      try {
+        const data = await apiFetch("/api/note?path=" + encodeURIComponent(relPath));
+        currentNote = data.note;
+        if (
+          currentNote &&
+          currentNote.layer === "digest" &&
+          currentNote.category === "projects" &&
+          currentNote.project
+        ) {
+          expandedProjects.add(currentNote.project);
+        }
+        editMode = false;
+        renderNoteView();
+        renderSidebar();
+      } catch (err) {
+        if (err.message !== "Unauthorized") showToast("打开失败：" + err.message);
+      }
+    }
+
+    async function saveCurrentNote() {
+      if (!currentNote || !editMode) return;
+      const raw = $("editorArea").value;
+      try {
+        showToast("正在保存并更新索引…");
+        const data = await apiFetch("/api/note", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: currentNote.relPath, raw }),
+        });
+        currentNote = data.note;
+        editMode = false;
+        renderNoteView();
+        await loadTree();
+        showToast("已保存并更新索引");
+      } catch (err) {
+        if (err.message !== "Unauthorized") showToast("保存失败：" + err.message);
+      }
+    }
+
+    async function deleteCurrentNote() {
+      if (!currentNote) return;
+      if (!confirm("确定删除这篇记忆吗？\n" + currentNote.relPath)) return;
+      try {
+        await apiFetch("/api/note?path=" + encodeURIComponent(currentNote.relPath), { method: "DELETE" });
+        currentNote = null;
+        editMode = false;
+        $("noteTitle").textContent = "已删除";
+        $("noteMeta").innerHTML = "";
+        $("btnToggleRawLog").style.display = "none";
+        $("btnToggleEdit").style.display = "none";
+        $("btnSave").style.display = "none";
+        $("btnDelete").style.display = "none";
+        $("contentWrap").innerHTML = "";
+        await loadTree();
+        showToast("已删除并更新索引");
+      } catch (err) {
+        if (err.message !== "Unauthorized") showToast("删除失败：" + err.message);
+      }
+    }
+
+    async function loadTree() {
+      try {
+        const data = await apiFetch("/api/tree");
+        allNotes = data.notes || [];
+        const s = data.status;
+        $("statusText").textContent = `${s.totalFiles} 篇（摘要 ${s.digestFiles} · 向量 ${s.embeddedFiles}）`;
+        renderSidebar();
+        if (!currentNote && allNotes.length > 0) {
+          const profile = allNotes.find((n) => n.path.includes("user-profile-overview")) || allNotes[0];
+          openNote(profile.path);
+        }
+      } catch (err) {
+        if (err.message !== "Unauthorized") $("statusText").textContent = "加载失败";
+      }
+    }
+
+    async function runSearch() {
+      const q = $("searchInput").value.trim();
+      if (!q) {
+        searchHits = null;
+        renderSidebar();
+        return;
+      }
+      try {
+        const scope = $("searchScope").value;
+        const data = await apiFetch(`/api/search?q=${encodeURIComponent(q)}&scope=${scope}&limit=12`);
+        searchHits = data.hits || [];
+        renderSidebar();
+      } catch (err) {
+        if (err.message !== "Unauthorized") showToast("搜索失败：" + err.message);
+      }
+    }
+
+    function parseChangelog(rawText) {
+      const normalized = String(rawText || "").replace(/\r\n/g, "\n").trim();
+      if (!normalized || normalized === "暂无自动整理变更记录。") {
+        return [];
+      }
+
+      const lines = normalized.split("\n");
+      const entries = [];
+      let current = null;
+      let strayLines = [];
+
+      const flushStray = () => {
+        const text = strayLines.join("\n").trim();
+        if (text) {
+          entries.push({ fallback: true, raw: text });
+        }
+        strayLines = [];
+      };
+
+      const flushCurrent = () => {
+        if (!current) return;
+        const summaryLines = [];
+        const files = [];
+        const items = [];
+        for (const line of current.bodyLines) {
+          const filesMatch = line.match(/^Files:\s*(.*)$/i);
+          if (filesMatch) {
+            const parts = filesMatch[1]
+              .split(",")
+              .map((p) => p.trim())
+              .filter(Boolean);
+            files.push(...parts);
+            continue;
+          }
+          const itemMatch = line.match(
+            /^-\s+((?:digest|daily)\/[^\s:：]+\.md)(?:\s*(?:[:：]|—)\s*(.*))?$/
+          );
+          if (itemMatch) {
+            items.push({
+              path: itemMatch[1].trim(),
+              summary: (itemMatch[2] || "").trim(),
+            });
+            continue;
+          }
+          if (line.trim()) {
+            summaryLines.push(line.trim());
+          }
+        }
+        entries.push({
+          fallback: false,
+          timestamp: current.timestamp,
+          title: current.title || "自动整理更新",
+          summary: summaryLines.join("\n"),
+          files,
+          items,
+        });
+        current = null;
+      };
+
+      for (const line of lines) {
+        const headerMatch = line.match(/^\[([^\]]+)\]\s*(.*)$/);
+        if (headerMatch) {
+          if (current) {
+            flushCurrent();
+          } else {
+            flushStray();
+          }
+          current = {
+            timestamp: headerMatch[1].trim(),
+            title: headerMatch[2].trim(),
+            bodyLines: [],
+          };
+          continue;
+        }
+        if (current) {
+          current.bodyLines.push(line);
+        } else {
+          strayLines.push(line);
+        }
+      }
+
+      if (current) {
+        flushCurrent();
+      } else {
+        flushStray();
+      }
+
+      return entries.reverse();
+    }
+
+    function renderChangelogView() {
+      $("noteTitle").textContent = "自动整理变更日志";
+      const metaParts = ["<span><code>state/changelog.log</code></span>"];
+      if (changelogEntries.length > 0) {
+        metaParts.push(`<span class="meta-time">共 ${changelogEntries.length} 条 · 最新置顶</span>`);
+      }
+      $("noteMeta").innerHTML = metaParts.join("");
+
+      $("btnToggleEdit").style.display = "none";
+      $("btnSave").style.display = "none";
+      $("btnDelete").style.display = "none";
+      const btnRaw = $("btnToggleRawLog");
+      btnRaw.style.display = "inline-block";
+      btnRaw.textContent = changelogRawMode ? "卡片视图" : "原始日志";
+
+      const wrap = $("contentWrap");
+      if (changelogRawMode) {
+        wrap.innerHTML = `<article class="markdown"><pre class="changelog-raw"><code>${escapeHtml(changelogRaw)}</code></pre></article>`;
+        return;
+      }
+
+      if (changelogEntries.length === 0) {
+        const emptyMsg = changelogRaw.trim() || "暂无自动整理变更记录。";
+        wrap.innerHTML = `<div class="markdown" style="color:var(--muted)">${escapeHtml(emptyMsg)}</div>`;
+        return;
+      }
+
+      const noteByPath = new Map(allNotes.map((n) => [n.path, n]));
+      const visible = changelogEntries.slice(0, changelogVisibleCount);
+      const listEl = document.createElement("div");
+      listEl.className = "changelog-list";
+
+      for (const entry of visible) {
+        const card = document.createElement("section");
+        card.className = "changelog-card";
+
+        if (entry.fallback) {
+          card.innerHTML = `<div class="changelog-summary">${escapeHtml(entry.raw)}</div>`;
+          listEl.appendChild(card);
+          continue;
+        }
+
+        const localTime = formatDisplayTime(NaN, entry.timestamp) || entry.timestamp;
+        const head = document.createElement("div");
+        head.className = "changelog-card-head";
+        const titleEl = document.createElement("div");
+        titleEl.className = "changelog-title";
+        const itemList = entry.items || [];
+        titleEl.textContent =
+          itemList.length > 1 && !entry.title.includes("篇")
+            ? `${entry.title}（${itemList.length} 篇）`
+            : entry.title;
+        const timeEl = document.createElement("span");
+        timeEl.className = "changelog-time";
+        timeEl.title = entry.timestamp;
+        timeEl.textContent = localTime;
+        head.appendChild(titleEl);
+        head.appendChild(timeEl);
+        card.appendChild(head);
+
+        if (entry.summary) {
+          const sumEl = document.createElement("div");
+          sumEl.className = "changelog-summary";
+          sumEl.textContent = entry.summary;
+          card.appendChild(sumEl);
+        }
+
+        if (itemList.length > 0) {
+          const itemsEl = document.createElement("div");
+          itemsEl.className = "changelog-items";
+          for (const item of itemList) {
+            const itemEl = document.createElement("div");
+            itemEl.className = "changelog-item";
+
+            const itemHead = document.createElement("div");
+            itemHead.className = "changelog-item-head";
+            const matched = noteByPath.get(item.path);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "changelog-file" + (matched ? "" : " missing");
+            btn.title = matched ? item.path : `${item.path}（当前目录中未找到，点击仍可尝试打开）`;
+            btn.textContent = matched ? matched.name : item.path;
+            btn.addEventListener("click", () => openNote(item.path));
+            itemHead.appendChild(btn);
+
+            if (matched) {
+              const pathEl = document.createElement("span");
+              pathEl.className = "changelog-item-path";
+              pathEl.textContent = item.path;
+              itemHead.appendChild(pathEl);
+            }
+            itemEl.appendChild(itemHead);
+
+            if (item.summary) {
+              const textEl = document.createElement("div");
+              textEl.className = "changelog-item-text";
+              textEl.textContent = item.summary;
+              itemEl.appendChild(textEl);
+            }
+
+            itemsEl.appendChild(itemEl);
+          }
+          card.appendChild(itemsEl);
+        }
+
+        const itemPathSet = new Set(itemList.map((i) => i.path));
+        const extraFiles = (entry.files || []).filter((f) => !itemPathSet.has(f));
+        if (extraFiles.length > 0) {
+          const filesEl = document.createElement("div");
+          filesEl.className = "changelog-files";
+          for (const filePath of extraFiles) {
+            const matched = noteByPath.get(filePath);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "changelog-file" + (matched ? "" : " missing");
+            btn.title = matched ? filePath : `${filePath}（当前目录中未找到，点击仍可尝试打开）`;
+            btn.textContent = matched ? matched.name : filePath;
+            btn.addEventListener("click", () => openNote(filePath));
+            filesEl.appendChild(btn);
+          }
+          card.appendChild(filesEl);
+        }
+
+        listEl.appendChild(card);
+      }
+
+      if (changelogEntries.length > changelogVisibleCount) {
+        const remaining = changelogEntries.length - changelogVisibleCount;
+        const moreEl = document.createElement("div");
+        moreEl.className = "changelog-more";
+
+        const btnMore = document.createElement("button");
+        btnMore.type = "button";
+        btnMore.textContent = `加载更多（剩余 ${remaining} 条）`;
+        btnMore.addEventListener("click", () => {
+          changelogVisibleCount += CHANGELOG_PAGE_SIZE;
+          renderChangelogView();
+        });
+
+        const btnAll = document.createElement("button");
+        btnAll.type = "button";
+        btnAll.textContent = "显示全部";
+        btnAll.addEventListener("click", () => {
+          changelogVisibleCount = changelogEntries.length;
+          renderChangelogView();
+        });
+
+        moreEl.appendChild(btnMore);
+        moreEl.appendChild(btnAll);
+        listEl.appendChild(moreEl);
+      }
+
+      wrap.innerHTML = "";
+      wrap.appendChild(listEl);
+    }
+
+    async function showChangelog() {
+      try {
+        const data = await apiFetch("/api/changelog");
+        changelogRaw = data.log || "";
+        changelogEntries = parseChangelog(changelogRaw);
+        changelogRawMode = false;
+        changelogVisibleCount = CHANGELOG_PAGE_SIZE;
+        currentNote = null;
+        editMode = false;
+        renderChangelogView();
+        renderSidebar();
+        $("contentWrap").scrollTop = 0;
+      } catch (err) {
+        if (err.message !== "Unauthorized") showToast("读取日志失败：" + err.message);
+      }
+    }
+
+    $("btnSearch").onclick = runSearch;
+    $("chkDigestSortRecent").addEventListener("change", (e) => {
+      digestSortRecent = Boolean(e.target.checked);
+      localStorage.setItem(DIGEST_SORT_KEY, digestSortRecent ? "1" : "0");
+      syncDigestSortControl();
+      renderSidebar();
+    });
+    syncDigestSortControl();
+    $("searchInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
+    $("btnClearSearch").onclick = () => { $("searchInput").value = ""; searchHits = null; renderSidebar(); };
+    $("btnRefresh").onclick = loadTree;
+    $("btnLog").onclick = showChangelog;
+    $("btnToggleRawLog").onclick = () => {
+      changelogRawMode = !changelogRawMode;
+      renderChangelogView();
+      $("contentWrap").scrollTop = 0;
+    };
+    $("btnToggleEdit").onclick = () => { editMode = !editMode; renderNoteView(); };
+    $("btnSave").onclick = saveCurrentNote;
+    $("btnDelete").onclick = deleteCurrentNote;
+    $("btnToken").onclick = () => {
+      $("tokenInput").value = localStorage.getItem(TOKEN_KEY) || "";
+      $("authModal").classList.add("open");
+    };
+    $("btnSaveToken").onclick = () => {
+      localStorage.setItem(TOKEN_KEY, $("tokenInput").value.trim());
+      $("authModal").classList.remove("open");
+      loadTree();
+    };
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && editMode) {
+        e.preventDefault();
+        saveCurrentNote();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        $("searchInput").focus();
+        $("searchInput").select();
+        return;
+      }
+      const tag = (document.activeElement?.tagName || "").toLowerCase();
+      if (e.key === "/" && tag !== "input" && tag !== "textarea" && tag !== "select") {
+        e.preventDefault();
+        $("searchInput").focus();
+        $("searchInput").select();
+        return;
+      }
+      if (e.key === "Escape" && document.activeElement === $("searchInput")) {
+        $("searchInput").value = "";
+        searchHits = null;
+        renderSidebar();
+        $("searchInput").blur();
+      }
+    });
+
+    loadTree();
+  </script>
+</body>
+</html>

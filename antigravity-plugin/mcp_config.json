@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "personal-memory": {
+      "url": "http://127.0.0.1:2433/mcp"
+    }
+  }
+}

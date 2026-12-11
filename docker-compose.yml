@@ -1,0 +1,19 @@
+services:
+  personal-memory:
+    build: .
+    container_name: personal-memory
+    restart: unless-stopped
+    ports:
+      - "2433:2433"
+    env_file:
+      - .env
+    environment:
+      - MEMORY_HOST=0.0.0.0
+      - MEMORY_PORT=2433
+      - MEMORY_DATA_DIR=/data
+      - MEMORY_STATE_DIR=/state
+    volumes:
+      - ./data:/data
+      - ./state:/state
+      - ./prompts:/app/prompts:ro
+      - ./config.json:/app/config.json:ro
